@@ -69,7 +69,7 @@ fun HomeScreen(
             Spacer(Modifier.weight(1f))
             if (items.isNotEmpty()) {
                 Text(
-                    items.size.toString() + " عملية",
+                    countLabel(items.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppColors.Muted
                 )

@@ -75,7 +75,7 @@ fun MonthScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                if (summary.count == 0) "مفيش عمليات" else summary.count.toString() + " عملية",
+                countLabel(summary.count),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppColors.Muted
             )
