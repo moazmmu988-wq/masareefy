@@ -37,10 +37,20 @@ sleep 1
 adb shell input text "45.5"
 sleep 1
 shot 02-sheet-filled
-# نقفل الكيبورد الأول عشان زرار الحفظ يبان
-adb shell input keyevent 4
+# زرار Done بيقفل الكيبورد من غير ما يقفل الشيت
+adb shell input keyevent 66
 sleep 1
-python3 scripts/tap.py "حفظ" || { echo "TAP SAVE FAILED"; exit 1; }
+if ! python3 scripts/tap.py "حفظ"; then
+  echo "retry after scroll"
+  adb shell input swipe 540 1600 540 900 300
+  sleep 1
+  python3 scripts/tap.py "حفظ" || {
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/ui.xml "$OUT/ui-fail.xml" || true
+    echo "TAP SAVE FAILED"
+    exit 1
+  }
+fi
 sleep 3
 shot 03-home-with-expense
 
