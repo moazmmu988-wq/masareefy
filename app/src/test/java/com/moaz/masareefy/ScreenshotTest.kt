@@ -15,7 +15,6 @@ import com.moaz.masareefy.ui.AppColors
 import com.moaz.masareefy.ui.HomeScreen
 import com.moaz.masareefy.ui.MasareefyTheme
 import com.moaz.masareefy.ui.MonthScreen
-import com.moaz.masareefy.ui.monthSummary
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
