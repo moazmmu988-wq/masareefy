@@ -37,6 +37,9 @@ sleep 1
 adb shell input text "45.5"
 sleep 1
 shot 02-sheet-filled
+# نقفل الكيبورد الأول عشان زرار الحفظ يبان
+adb shell input keyevent 4
+sleep 1
 python3 scripts/tap.py "حفظ" || { echo "TAP SAVE FAILED"; exit 1; }
 sleep 3
 shot 03-home-with-expense
