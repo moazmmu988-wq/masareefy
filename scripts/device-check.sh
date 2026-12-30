@@ -92,6 +92,11 @@ shot 02-sheet-filled
 
 # الكيبورد بيفضل مفتوح: أي BACK أو ESC بيقفل الشيت نفسه،
 # فبنعمل تمرير جوه الشيت لحد ما زرار الحفظ يبان ويتلمس.
+# الأول نجرب زرار Done بتاع الكيبورد نفسه: بيقفل الكيبورد من غير ما يقفل الشيت
+python3 scripts/tap.py "@ime_done" || echo "no ime done key"
+sleep 2
+shot 02e-after-ime-done
+
 saved=0
 for attempt in 1 2 3 4 5; do
   if has "حفظ"; then

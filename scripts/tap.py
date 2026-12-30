@@ -30,6 +30,20 @@ def center(bounds):
 
 def find(root, target):
     nodes = list(root.iter("node"))
+    if target == "@ime_done":
+        for n in nodes:
+            rid = n.get("resource-id") or ""
+            desc = (n.get("content-desc") or "").lower()
+            cls = n.get("class") or ""
+            if "inputmethod" in rid and ("enter" in rid or "action" in rid or "done" in rid):
+                return center(n.get("bounds"))
+            if desc in ("done", "تم", "enter", "إدخال") and "inputmethod" in rid:
+                return center(n.get("bounds"))
+        for n in nodes:
+            rid = n.get("resource-id") or ""
+            if "inputmethod" in rid and "enter" in rid:
+                return center(n.get("bounds"))
+        return None
     if target == "@edit":
         for n in nodes:
             if "EditText" in (n.get("class") or ""):
