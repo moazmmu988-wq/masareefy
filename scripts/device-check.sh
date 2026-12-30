@@ -1,11 +1,37 @@
 #!/usr/bin/env bash
-# يشغّل الـ APK المنشور على محاكي حقيقي ويجرّب إضافة مصروف وحفظه بعد إعادة التشغيل.
+# يشغّل الـ APK المنشور على محاكي حقيقي: يضيف مصروف، يتأكد إنه ظهر،
+# يشوف تقسيم الشهر، يقفل التطبيق ويفتحه تاني ويتأكد إن المصروف لسه موجود.
 set -uo pipefail
 
 PKG=com.moaz.masareefy
 OUT=device-shots
 APK=masareefy-release.apk
 mkdir -p "$OUT"
+
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml 2>/dev/null; }
+has() { dump | grep -q "$1"; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
+
+fail() {
+  echo "FAILED: $1"
+  dump > "$OUT/ui-fail.xml" || true
+  adb logcat -d > "$OUT/logcat.txt" || true
+  exit 1
+}
+
+hide_ime() {
+  for i in 1 2 3 4 5; do
+    if adb shell dumpsys input_method | grep -q "mInputShown=true"; then
+      adb shell input keyevent 111
+      sleep 1
+    else
+      echo "keyboard hidden"
+      return 0
+    fi
+  done
+  echo "keyboard still shown"
+  return 1
+}
 
 echo "== waiting for device"
 adb wait-for-device
@@ -16,65 +42,69 @@ adb shell settings put global animator_duration_scale 0
 echo "== apk sha256"
 sha256sum "$APK" | tee "$OUT/apk-sha256.txt"
 
-echo "== install published release apk"
-adb install -r -g "$APK" || { echo "INSTALL FAILED"; exit 1; }
+echo "== install the published release apk"
+adb install -r "$APK" || fail "install"
 adb shell pm clear "$PKG"
-adb shell dumpsys package "$PKG" | grep -E "versionName|versionCode|firstInstallTime" | head -5
+adb shell dumpsys package "$PKG" | grep -E "versionName|versionCode" | head -3
 
 adb logcat -c
-shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
-
 echo "== launch"
-adb shell am start -W -n "$PKG/.MainActivity" || { echo "LAUNCH FAILED"; exit 1; }
+adb shell am start -W -n "$PKG/.MainActivity" || fail "launch"
 sleep 4
 shot 01-home-empty
 
 echo "== add expense"
-python3 scripts/tap.py "أضف مصروف" || { echo "TAP ADD FAILED"; exit 1; }
+python3 scripts/tap.py "أضف مصروف" || fail "tap add"
 sleep 2
-python3 scripts/tap.py "@edit" || { echo "TAP AMOUNT FAILED"; exit 1; }
+python3 scripts/tap.py "@edit" || fail "tap amount field"
 sleep 1
+adb shell input keyevent 123
+for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent 67; done
 adb shell input text "45.5"
 sleep 1
 shot 02-sheet-filled
-# زرار Done بيقفل الكيبورد من غير ما يقفل الشيت
-adb shell input keyevent 66
-sleep 1
+hide_ime || true
+
 if ! python3 scripts/tap.py "حفظ"; then
-  echo "retry after scroll"
-  adb shell input swipe 540 1600 540 900 300
+  echo "retry save after scroll"
+  adb shell input swipe 540 1700 540 1000 300
   sleep 1
-  python3 scripts/tap.py "حفظ" || {
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-    adb pull /sdcard/ui.xml "$OUT/ui-fail.xml" || true
-    echo "TAP SAVE FAILED"
-    exit 1
-  }
+  python3 scripts/tap.py "حفظ" || fail "tap save"
 fi
-sleep 3
+sleep 2
+if has "مصروف جديد"; then
+  hide_ime || true
+  adb shell input swipe 540 1700 540 1000 300
+  sleep 1
+  python3 scripts/tap.py "حفظ" || fail "tap save retry"
+  sleep 2
+fi
+sleep 2
 shot 03-home-with-expense
+has "45.5" || fail "expense not in list"
 
 echo "== month breakdown"
-python3 scripts/tap.py "الشهر" || { echo "TAP MONTH FAILED"; exit 1; }
+python3 scripts/tap.py "الشهر" || fail "tap month tab"
 sleep 2
 shot 04-month
+has "إجمالي الشهر" || fail "month screen"
 python3 scripts/tap.py "الرئيسية" || true
 sleep 1
 
 echo "== restart and check persistence"
 adb shell am force-stop "$PKG"
 sleep 1
-adb shell am start -W -n "$PKG/.MainActivity"
+adb shell am start -W -n "$PKG/.MainActivity" || fail "relaunch"
 sleep 4
 shot 05-home-after-restart
+has "45.5" || fail "expense lost after restart"
 
 echo "== logcat scan"
 adb logcat -d > "$OUT/logcat.txt"
-if grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $PKG|ANR in $PKG" "$OUT/logcat.txt"; then
-  echo "CRASH FOUND"
-  grep -A 20 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -60
-  exit 1
+if grep -E "FATAL EXCEPTION|ANR in $PKG" "$OUT/logcat.txt"; then
+  grep -A 25 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -60
+  fail "crash in logcat"
 fi
 echo "logcat clean for $PKG"
-grep -iE "crash|exception" "$OUT/logcat.txt" | grep -i "$PKG" | head -10 || true
 ls -l "$OUT"
+echo "ALL DEVICE CHECKS PASSED"
