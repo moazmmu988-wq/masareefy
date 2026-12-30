@@ -46,7 +46,7 @@ def find(root, target):
 
 def main():
     target = sys.argv[1]
-    for attempt in range(4):
+    for attempt in range(10):
         point = find(dump(), target)
         if point:
             print("tap", target, point)

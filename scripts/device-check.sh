@@ -47,15 +47,32 @@ adb install -r "$APK" || fail "install"
 adb shell pm clear "$PKG"
 adb shell dumpsys package "$PKG" | grep -E "versionName|versionCode" | head -3
 
+wait_for() {  # نص، مدة بالثواني
+  local text="$1" limit="${2:-60}" waited=0
+  while [ "$waited" -lt "$limit" ]; do
+    if has "$text"; then return 0; fi
+    sleep 2
+    waited=$((waited + 2))
+  done
+  return 1
+}
+
 adb logcat -c
 echo "== launch"
 adb shell am start -W -n "$PKG/.MainActivity" || fail "launch"
-sleep 4
+sleep 6
 shot 01-home-empty
+if ! wait_for "أضف مصروف" 60; then
+  shot 01b-launch-stuck
+  adb shell input keyevent 4
+  sleep 2
+  wait_for "أضف مصروف" 30 || fail "home not ready"
+fi
 
 echo "== add expense"
 python3 scripts/tap.py "أضف مصروف" || fail "tap add"
 sleep 2
+wait_for "مصروف جديد" 20 || fail "sheet not open"
 python3 scripts/tap.py "@edit" || fail "tap amount field"
 sleep 1
 adb shell input keyevent 123
