@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -111,7 +110,6 @@ fun AddEditSheet(
                         fontSize = 34.sp,
                         textDirection = TextDirection.Ltr
                     ),
-                    textAlign = TextAlign.Start,
                     placeholder = {
                         Text(
                             "0",
