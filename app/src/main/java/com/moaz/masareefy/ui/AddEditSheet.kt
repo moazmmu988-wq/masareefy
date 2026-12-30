@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.moaz.masareefy.Category
@@ -94,27 +99,41 @@ fun AddEditSheet(
             )
 
             Spacer(Modifier.height(16.dp))
-            OutlinedTextField(
-                value = amountText,
-                onValueChange = { amountText = it; showError = false },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 34.sp),
-                placeholder = { Text("0", style = MaterialTheme.typography.displayLarge.copy(fontSize = 34.sp), color = AppColors.Outline) },
-                suffix = { Text("ج.م", color = AppColors.Muted) },
-                isError = showError,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = AppColors.Gold,
-                    unfocusedBorderColor = AppColors.Outline,
-                    focusedTextColor = AppColors.Text,
-                    unfocusedTextColor = AppColors.Text,
-                    cursorColor = AppColors.Gold,
-                    focusedContainerColor = AppColors.SurfaceHigh,
-                    unfocusedContainerColor = AppColors.SurfaceHigh
+            // خانة المبلغ بتترسم LTR عشان الرقم والفاصلة العشرية يفضلوا مقروئين صح
+            // مهما كان اتجاه التطبيق، و"ج.م" بتقعد في آخر الخانة مش فوق الرقم.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it; showError = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 34.sp,
+                        textDirection = TextDirection.Ltr
+                    ),
+                    textAlign = TextAlign.Start,
+                    placeholder = {
+                        Text(
+                            "0",
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 34.sp),
+                            color = AppColors.Outline
+                        )
+                    },
+                    suffix = { Text("ج.م", color = AppColors.Muted, maxLines = 1) },
+                    isError = showError,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = AppColors.Gold,
+                        unfocusedBorderColor = AppColors.Outline,
+                        focusedTextColor = AppColors.Text,
+                        unfocusedTextColor = AppColors.Text,
+                        cursorColor = AppColors.Gold,
+                        focusedContainerColor = AppColors.SurfaceHigh,
+                        unfocusedContainerColor = AppColors.SurfaceHigh
+                    )
                 )
-            )
+            }
             if (showError) {
                 Spacer(Modifier.height(6.dp))
                 Text("اكتب مبلغ صحيح أكبر من صفر", color = AppColors.Danger, style = MaterialTheme.typography.bodyMedium)

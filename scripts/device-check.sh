@@ -73,12 +73,21 @@ echo "== add expense"
 python3 scripts/tap.py "أضف مصروف" || fail "tap add"
 sleep 2
 wait_for "مصروف جديد" 20 || fail "sheet not open"
-python3 scripts/tap.py "@edit" || fail "tap amount field"
-sleep 1
-adb shell input keyevent 123
-for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent 67; done
-adb shell input text "45.5"
-sleep 1
+set_amount() {
+  python3 scripts/tap.py "@edit" >/dev/null || fail "tap amount field"
+  sleep 1
+  adb shell input keyevent 123
+  for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input keyevent 67; done
+  adb shell input text "$1"
+  sleep 1
+}
+
+# أربع قيم للتأكد إن العرض مظبوط: 45.5 و 7 و 1000.25 و 0.75
+set_amount "45.5";    shot 02a-amount-45-5
+set_amount "7";       shot 02b-amount-7
+set_amount "1000.25"; shot 02c-amount-1000-25
+set_amount "0.75";    shot 02d-amount-0-75
+set_amount "45.5"
 shot 02-sheet-filled
 hide_ime || true
 
