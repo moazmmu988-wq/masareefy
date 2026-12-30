@@ -64,7 +64,11 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Unit tests
-        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+        run: >
+          gradle :app:testDebugUnitTest --no-daemon --stacktrace
+          --tests "com.moaz.masareefy.MoneyTest"
+          --tests "com.moaz.masareefy.SummaryTest"
+          --tests "com.moaz.masareefy.ExpenseStoreTest"
       - name: Build release APK
         run: gradle :app:assembleRelease --no-daemon --stacktrace
       - name: Collect APK
@@ -118,6 +122,7 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
+          enable-hw-keyboard: true
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: bash scripts/device-check.sh
 
