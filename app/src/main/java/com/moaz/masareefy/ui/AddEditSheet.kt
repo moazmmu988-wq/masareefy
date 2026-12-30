@@ -86,11 +86,16 @@ fun AddEditSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp)
                 .imePadding()
+                .padding(bottom = 16.dp)
         ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+            ) {
             Text(
                 if (initial == null) "مصروف جديد" else "تعديل المصروف",
                 style = MaterialTheme.typography.titleLarge,
@@ -205,8 +210,18 @@ fun AddEditSheet(
                 }
             }
 
-            Spacer(Modifier.height(22.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(8.dp))
+            }
+
+            // زرار الحفظ ثابت تحت الشيت، مش جوه منطقة التمرير،
+            // عشان يفضل ظاهر حتى والكيبورد مفتوح.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Button(
                     onClick = {
                         val amount = Money.parseToPiastres(amountText)
