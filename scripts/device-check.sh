@@ -89,22 +89,21 @@ set_amount "1000.25"; shot 02c-amount-1000-25
 set_amount "0.75";    shot 02d-amount-0-75
 set_amount "45.5"
 shot 02-sheet-filled
-hide_ime || true
 
-if ! python3 scripts/tap.py "حفظ"; then
-  echo "retry save after scroll"
-  adb shell input swipe 540 1700 540 1000 300
+# الكيبورد بيفضل مفتوح: أي BACK أو ESC بيقفل الشيت نفسه،
+# فبنعمل تمرير جوه الشيت لحد ما زرار الحفظ يبان ويتلمس.
+saved=0
+for attempt in 1 2 3 4 5; do
+  if has "حفظ"; then
+    python3 scripts/tap.py "حفظ" >/dev/null 2>&1 || true
+    sleep 2
+    if ! has "مصروف جديد"; then saved=1; break; fi
+  fi
+  echo "scroll to save ($attempt)"
+  adb shell input swipe 540 1500 540 900 250
   sleep 1
-  python3 scripts/tap.py "حفظ" || fail "tap save"
-fi
-sleep 2
-if has "مصروف جديد"; then
-  hide_ime || true
-  adb shell input swipe 540 1700 540 1000 300
-  sleep 1
-  python3 scripts/tap.py "حفظ" || fail "tap save retry"
-  sleep 2
-fi
+done
+[ "$saved" = "1" ] || fail "save"
 sleep 2
 shot 03-home-with-expense
 has "45.5" || fail "expense not in list"
